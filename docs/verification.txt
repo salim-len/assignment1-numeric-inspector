@@ -1,0 +1,12 @@
+﻿Verification log - actual debugger run of numeric_inspector.asm
+Breakpoints at after_transfer_checkpoint / after_division_checkpoint / after_arithmetic_checkpoint.
+Addresses (RIP) vary between runs; all values below are stable.
+
+Thread 1 hit Breakpoint 1, 0x00007ff6a4a01516 in after_transfer_checkpoint ()
+TRANSFER rax=-37 byte_copy=42 word_copy=1234 dword_copy=12345678 qword_copy=1122334455667788 first_copy=125 second_copy=8 signed_copy=-37
+Thread 1 hit Breakpoint 2, 0x00007ff6a4a01572 in after_division_checkpoint ()
+DIVISION rax_quotient=15 rdx_remainder=5 rcx_divisor=8
+Thread 1 hit Breakpoint 3, 0x00007ff6a4a015aa in after_arithmetic_checkpoint ()
+ARITH sum=133 diff=117 product=1000 quotient=15 remainder=5 signed_sum=-29 signed_sum_hex=ffffffffffffffe3 multiplied=375
+QWORD_VALUE 1122334455667788
+0x7ff6a4a03007 <qword_value>:	0x88	0x77	0x66	0x55	0x44	0x33	0x22	0x11
