@@ -90,7 +90,58 @@ main:
 after_transfer_checkpoint:          ; CHECKPOINT: inspect RAX and the
                                     ; byte_copy..signed_copy variables
 
-    ; === NEXT SECTION ===
+    ; =================================================================
+    ; Part C: Basic Arithmetic Operations (125 and 8)
+    ; Each operation reloads its operands into registers, computes,
+    ; and stores the result in its own .bss variable.
+    ; =================================================================
 
-    xor eax, eax            ; return 0 from main
+    ; ---- Addition: 125 + 8 = 133 ----
+    mov rax, [first_number]
+    mov rcx, [second_number]
+    add rax, rcx                ; RAX = 133
+    mov [sum_result], rax
+
+    ; ---- Subtraction: 125 - 8 = 117 ----
+    mov rax, [first_number]
+    mov rcx, [second_number]
+    sub rax, rcx                ; RAX = 117
+    mov [difference_result], rax
+
+    ; ---- Multiplication (signed IMUL): 125 * 8 = 1000 ----
+    mov rax, [first_number]
+    mov rcx, [second_number]
+    imul rax, rcx               ; RAX = 1000
+    mov [product_result], rax
+
+    ; ---- Unsigned division: 125 / 8 -> quotient 15, remainder 5 ----
+    ; DIV uses a fixed register pair: the 128-bit dividend is RDX:RAX
+    ; and the divisor is RCX. RDX must be cleared first, otherwise the
+    ; dividend would be the huge leftover RDX:RAX value instead of 125.
+    mov rax, [first_number]     ; RAX = 125 (low half of dividend)
+    xor edx, edx                ; RDX = 0   (high half of dividend)
+    mov rcx, [second_number]    ; RCX = 8   (divisor)
+    div rcx                     ; RAX = quotient 15, RDX = remainder 5
+after_division_checkpoint:      ; CHECKPOINT: inspect RAX (15) and RDX (5)
+    mov [quotient_result], rax
+    mov [remainder_result], rdx
+
+    ; ---- Signed addition: -37 + 8 = -29 ----
+    ; ADD works on the two's-complement bit patterns directly:
+    ; 0xFFFFFFFFFFFFFFDB + 8 = 0xFFFFFFFFFFFFFFE3, i.e. -29 signed.
+    mov rax, [signed_number]    ; RAX = -37
+    mov rcx, [second_number]    ; RCX = 8
+    add rax, rcx                ; RAX = -29
+    mov [signed_sum_result], rax
+
+    ; ---- Constant demonstration: MULTIPLIER (equ 3) ----
+    ; The assembler substitutes 3 for MULTIPLIER; it owns no memory
+    ; and cannot be changed while the program runs.
+    mov rax, [first_number]     ; RAX = 125
+    imul rax, MULTIPLIER        ; RAX = 125 * 3 = 375
+    mov [multiplied_result], rax
+
+after_arithmetic_checkpoint:    ; CHECKPOINT: inspect all result variables
+
+    xor eax, eax                ; return 0 from main
     ret
