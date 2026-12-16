@@ -1,97 +1,78 @@
-# Assignment 1: Numeric Data Inspector
+# Assignment 1 - Numeric Data Inspector
 
-Ok so basically for this assignment I had to write a small program in assembly. It loads some numbers into registers, does simple math with them and saves the answers in memory. Nothing shows up on the screen when it runs, which felt kind of weird at first, but that's how it is. You check the result in the SASM debugger by looking at the registers and memory.
+ok so this assignment took me longer than i thought it would. basically you write a small assembly program, it loads some numbers into registers, does math with them and saves the answers in memory. nothing shows up on the screen when it runs which is weird but that's just how this one works. you check if it worked by opening the debugger in SASM and looking at registers and memory.
 
-## How I set it up
+## how i set it up
 
-I used SASM, with NASM as the assembler and 64-bit mode. My file is numeric_inspector.asm.
+i used SASM with NASM and 64-bit mode. the file is numeric_inspector.asm.
 
-The program has the usual three parts. In .text I write the instructions. In .data I put numbers that are already there when the program starts. And .bss is just empty space that I reserve with resq, the program fills it later with the results.
+in the code .text is where the instructions are, .data is where the numbers that already have values live, and .bss is empty space that i reserve with resq and fill later with results. global main and main: just tell it where to start. first line is mov rbp, rsp, i kept that because every SASM example has it and it needs to be there.
 
-global main and main: tell the program where to start. The first line is mov rbp, rsp. I honestly just kept that line because SASM examples always have it at the beginning. After that the real code starts.
+registers are inside the cpu. there are only a few of them and they're fast, but the cpu can only do math with numbers that are in registers. memory is ram, it's way bigger but slower. so pretty much the whole program is just: load a number from memory into a register, do something, save it back. that's it, over and over.
 
-Registers are inside the CPU. There are only a few of them but they are fast, and the CPU can only do math with numbers that are in registers. Memory is RAM, it's much bigger but slower. So the whole program is basically this: take a number from memory, put it in a register, do something with it, save the answer back to memory. Over and over.
+## the numbers
 
-## The numbers
+byte_value is db so 1 byte, value 0x2A which is 42, in binary 00101010. word_value is dw, 2 bytes, 0x1234, binary is 0001001000110100. dword_value is dd, 4 bytes, 0x12345678. qword_value is dq, 8 bytes, 0x1122334455667788. and the math numbers are first_number 125, second_number 8, signed_number -37. 125 is 0x7D in hex if anyone cares.
 
-byte_value is declared with db, so it's 1 byte. Its value is 0x2A, which is 42 in decimal, and in binary it's 00101010. word_value is dw, so 2 bytes, value 0x1234, and in binary that's 0001001000110100. dword_value is dd, 4 bytes, value 0x12345678. And qword_value is dq, 8 bytes, value 0x1122334455667788.
+db dw dd dq are basically the same instruction, they just change the size. 1, 2, 4, 8 bytes.
 
-Then there are the numbers for the math. first_number is 125, second_number is 8, and signed_number is -37. 125 in hex is 0x7D by the way.
+MULTIPLIER equ 3 confused me for a bit. equ doesn't reserve any memory, it's just a name for 3 and the assembler swaps the name for the actual number 3 in the code. a variable is different because it lives in memory and its value can change while the program runs.
 
-db, dw, dd and dq really do the same thing, the only difference is the size. 1, 2, 4 or 8 bytes.
+-37 was another confusing one. the computer keeps it as 0xFFFFFFFFFFFFFFDB. how you get there is you take 37 which is 00100101, flip all the bits to get 11011010, then add 1 so it becomes 11011011. that's why it ends in DB and everything before that is FF, because the first bit being 1 means negative. this is two's complement.
 
-There is also MULTIPLIER equ 3. The equ part confused me a little at first. It doesn't take any memory. It's just a name for the number 3 and the assembler puts 3 in the code instead of the name. A variable is different, a variable has a real place in memory and you can change its value while the program runs.
+### little-endian
 
--37 took me a bit to understand too. The computer stores it as 0xFFFFFFFFFFFFFFDB and this is called two's complement. You take 37, that's 00100101, you flip all the bits so it becomes 11011010, then you add 1 and you get 11011011. That's why it ends with DB. All the bytes before that are FF because the number is negative.
-
-### Little-endian
-
-One thing I didn't expect is that big numbers are not stored in memory in the same order as you write them. The smallest byte goes first. For qword_value, which is 0x1122334455667788, the bytes in memory are 88 77 66 55 44 33 22 11. So it's kind of backwards. This is called little-endian.
+i also didn't expect big numbers to be stored backwards in memory but they are. smallest byte first. so qword_value 0x1122334455667788 sits in memory as 88 77 66 55 44 33 22 11. i checked this myself with the gdb command x/8xb and you can see it in the screenshot, that's where the picture below came from.
 
 ![Bytes of qword_value in memory](docs/screenshots/06-little-endian.png)
 
-## Loading the numbers
+## loading numbers
 
-For the byte and the word I used movzx. movzx rax, byte [byte_value] loads the byte into RAX and fills the rest of RAX with zeros, so RAX is just 42 even if there was something else in it before. Same thing for the word, movzx makes RAX equal to 0x1234.
+for the byte and the word i used movzx. movzx rax, byte [byte_value] puts 42 into rax and fills everything above it with zeros, so rax is clean even if it had junk in it before. same for the word, rax becomes 0x1234.
 
-For the doubleword I used mov eax, [dword_value]. I didn't know this at first, but when you write EAX, the top half of RAX also becomes zero, so you still get a clean number, 0x12345678.
+for the dword i used mov eax, [dword_value]. this one surprised me because writing eax also clears the top half of rax, so you get 0x12345678 with nothing weird above it. for the qword it's just mov rax, [qword_value], loads all 8 bytes.
 
-For the quadword it's just mov rax, [qword_value]. That loads all 8 bytes at once.
-
-After every load I immediately save the value to memory, into byte_copy, word_copy, dword_copy and qword_copy. I have to do it this way because RAX gets reused for the next load, so if I didn't save it, the old value would just disappear. That was actually my first mistake, I was wondering why all the copies had the same value at the end.
+after each load i save the value into memory right away, byte_copy, word_copy, dword_copy, qword_copy. you have to because rax gets overwritten by the next load. i actually messed this up while taking screenshots, i ran my gdb commands at the very first line before anything executed and got zeros everywhere. took me a minute to realise the stores just hadn't run yet.
 
 ![Loading numbers into registers](docs/screenshots/01-loads.png)
 
 ![Values saved in memory](docs/screenshots/02-stores.png)
 
-## The math part
+## the math
 
-The main numbers are 125 and 8. Before every calculation I load 125 into RAX and 8 into RCX again, because the last calculation leaves its answer in RAX and changes it.
-
-125 + 8 with add gives 133, saved in sum_result. 125 - 8 with sub gives 117, saved in difference_result. 125 x 8 with imul gives 1000, saved in product_result.
+the main numbers are 125 and 8. i load them again before every calculation because the previous answer is sitting in rax and overwrites it. 125 + 8 with add is 133, saved in sum_result. 125 - 8 with sub is 117, in difference_result. 125 x 8 with imul is 1000, in product_result.
 
 ![Add, subtract and multiply](docs/screenshots/03-add-sub-mul.png)
 
-Division was the annoying part. Before div I have to do xor edx, edx to make RDX zero. The reason is that div uses RDX and RAX together as the number that gets divided. If RDX still has old junk in it, the answer is completely wrong, and that's exactly what happened to me the first time I tried it. After div rcx, the quotient 15 is in RAX and the remainder 5 is in RDX, so I save both of them separately into quotient_result and remainder_result.
+division is where i struggled the most. before div you have to do xor edx, edx to clear rdx. the reason is div doesn't just divide rax, it divides rdx together with rax as one big number. if rdx has garbage in it the answer is nonsense, and i got nonsense the first time because i forgot this line. after div rcx, rax has the quotient 15 and rdx has the remainder 5, so both get saved separately.
 
 ![Division](docs/screenshots/04-division.png)
 
-For the signed one I load -37 into RAX and 8 into RCX and use add again. The answer is -29 and I save it in signed_result. It works because -37 is already stored as those bits, FF...DB plus 8 is FF...E3, and that is -29.
+for the signed one i load -37 and 8 and just use add again. result is -29 in signed_result. it works because -37 is already stored as bits, FF...DB plus 8 is FF...E3 and that is -29. same add instruction, no special negative version needed.
 
 ![Signed addition](docs/screenshots/05-signed.png)
 
-My results were: 125 + 8 is 133, 125 - 8 is 117, 125 x 8 is 1000, 125 / 8 is 15 with remainder 5, and -37 + 8 is -29. All of these matched what the assignment said they should be.
+so in the end i got 133, 117, 1000, 15 remainder 5, and -29. all matched what we were supposed to get.
 
-## How to run it
+## how to run it
 
-You open SASM, you choose NASM and x64 mode in the settings, and then you open the file src/numeric_inspector.asm. Pressing F9 builds and runs the program. Like I said before, nothing will show up on the screen, don't panic, that's normal.
+open SASM, pick NASM and x64 in the settings, open src/numeric_inspector.asm and press F9. the program runs and nothing appears, that's normal, don't worry. if you want to actually check the numbers press Ctrl+F5 for the debugger, turn on registers and memory views, step through it, and at the end look at sum_result, difference_result, product_result, quotient_result, remainder_result and signed_result in memory.
 
-If you want to check the values, press Ctrl+F5 to start the debugger. Turn on the register view and the memory view and just step through the code. When the program finishes, look at sum_result, difference_result, product_result, quotient_result, remainder_result and signed_result in memory. That's where all the answers are.
+## answers to the questions
 
-## Answers to the theory questions
+1. decimal is base 10 and it's the normal one people use, digits 0 to 9. binary is base 2, only 0 and 1, that's what the computer actually uses. hex is base 16, 0 to 9 and A to F. hex is just a shorter way to write binary because one hex digit is exactly 4 bits.
+2. 42 in binary is 101010, that's 32 + 8 + 2. in hex it's 0x2A, that's 2 x 16 + 10.
+3. byte is 8 bits, word is 16, doubleword is 32, quadword is 64. each one doubles the previous.
+4. unsigned doesn't have a sign, all bits are used for size, so 8 bits unsigned is 0 to 255. signed uses the first bit as a minus sign thing, so 8 bits signed is -128 to 127.
+5. you flip all the bits of the positive number and add 1. like -37, 37 is 00100101, flipped is 11011010, +1 is 11011011.
+6. x86-64 stayed little-endian because the old intel processors did it that way and everything since kept it compatible. memory shows it clearly, qword_value reads 88 77 66 55 44 33 22 11 in memory, small byte first.
+7. a register is a tiny fast spot inside the cpu holding a value right now. a memory location is one byte in ram. ram holds way more but is slower, so numbers get loaded into registers before math.
+8. movzx takes a small value, puts it in the low bits of the 64-bit register and zeros everything above. so loading byte 0x2A makes rax completely 0x000000000000002A.
+9. mov just copies when both sides are the same size. movzx is when the destination is bigger, it copies and pads the extra bits with zeros.
+10. rip is the pointer that always aims at the next instruction. cpu runs that one, rip moves forward, repeat. the general registers rax rcx rdx and others are just where the numbers sit while instructions work on them.
 
-1. Decimal is base 10, people use it, digits 0 to 9. Binary is base 2, only 0 and 1, that's what the computer uses inside. Hex is base 16, digits 0 to 9 and then A to F. Hex is handy because one hex digit is exactly 4 binary digits, so you can write long binary numbers much shorter.
+## what i learned
 
-2. 42 in binary is 101010. That's 32 + 8 + 2. And 42 in hex is 0x2A. That's 2 x 16 + 10.
+tbh i thought assembly would mostly be writing add and sub. it's not. most of this program was just moving numbers back and forth between memory and registers, loading them again after every step, clearing rdx before div, saving copies before rax gets overwritten. small mistakes like forgetting one line completely change the answer, which happened to me more than once.
 
-3. A byte is 8 bits, a word is 16 bits, a doubleword is 32 bits and a quadword is 64 bits.
-
-4. Unsigned numbers don't have a sign, all the bits are used for the size, so 8 bits unsigned goes from 0 to 255. Signed numbers use the first bit for the sign, so 8 bits signed goes from -128 to 127.
-
-5. To store a negative number you flip all the bits of the positive number and add 1. For example -37, 37 is 00100101, flipping gives 11011010, adding 1 gives 11011011, so it ends with DB.
-
-6. x86-64 uses little-endian because old Intel processors already did it this way and newer processors kept it so old programs still work. You can see it with qword_value, its bytes in memory are 88 77 66 55 44 33 22 11, smallest byte first.
-
-7. A register is a small and fast place inside the CPU that holds a value for right now. A memory location is one byte in RAM. RAM is way bigger but slower, that's why numbers first get loaded into registers before any math happens.
-
-8. When you load a small value into a 64-bit register with movzx, the value goes into the low bits and everything above it becomes 0. So loading the byte 0x2A makes the whole RAX equal to 0x000000000000002A, no leftover junk.
-
-9. mov copies a value when both sides are the same size. movzx is for when the destination is bigger than the source, it stretches the value and fills the empty bits with 0.
-
-10. RIP always points to the next instruction the CPU is going to run. The CPU runs that instruction and then RIP moves to the following one. The general-purpose registers like RAX, RCX and RDX are where the numbers live while the instructions work with them.
-
-## What I learned
-
-Honestly before this assignment I thought assembly was just writing add and sub and that's it. Turns out most of the program is just moving numbers around. Load, calculate, save, load again. And there are easy ways to mess up, like forgetting to clear RDX before div or forgetting to load the numbers again because RAX already changed.
-
-It's also very different from C++. In C++ the compiler decides everything about registers and sizes for me, I just write 125 + 8. Here I have to write every small step myself. It takes longer and I made more mistakes, but at least now I actually understand what the CPU does when a program runs, instead of just trusting the compiler.
+also it's nothing like C++. in C++ the compiler handles registers and sizes and i just write 125 + 8 and trust it. here every little step is mine to write. it's slower and easier to mess up, but now those numbers i used to just trust actually make sense to me when i look at registers in the debugger.
