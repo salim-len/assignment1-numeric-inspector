@@ -12,11 +12,40 @@
 default rel                 ; [label] operands use RIP-relative addressing
                             ; (position-independent x86-64, works in SASM)
 
+MULTIPLIER equ 3            ; assembler-time constant (no memory storage):
+                            ; every use is replaced by the value 3
+
 section .data
-    ; initialized variables and constants are added here
+    ; ---- Initialized variables (sizes: db=1B, dw=2B, dd=4B, dq=8B) ----
+    byte_value    db 0x2A               ; 1 byte  = 42 decimal
+    word_value    dw 0x1234             ; 2 bytes
+    dword_value   dd 0x12345678         ; 4 bytes
+    qword_value   dq 0x1122334455667788 ; 8 bytes
+    first_number  dq 125                ; 8 bytes
+    second_number dq 8                  ; 8 bytes
+    signed_number dq -37                ; 8 bytes, two's complement:
+                                        ; 0xFFFFFFFFFFFFFFDB
 
 section .bss
-    ; uninitialized storage (resq etc.) is added here
+    ; ---- Copies of loaded values (Part B, Task 2) ----
+    ; All stored through 64-bit registers and reserved as resq so the
+    ; widened 64-bit values can be inspected uniformly in the debugger.
+    byte_copy    resq 1         ; zero-extended copy of byte_value
+    word_copy    resq 1         ; zero-extended copy of word_value
+    dword_copy   resq 1         ; copy of dword_value
+    qword_copy   resq 1         ; copy of qword_value
+    first_copy   resq 1         ; copy of first_number
+    second_copy  resq 1         ; copy of second_number
+    signed_copy  resq 1         ; copy of signed_number
+
+    ; ---- Arithmetic results (Part C), one variable per result ----
+    sum_result        resq 1    ; first_number + second_number = 133
+    difference_result resq 1    ; first_number - second_number = 117
+    product_result    resq 1    ; first_number * second_number = 1000
+    quotient_result   resq 1    ; first_number / second_number = 15
+    remainder_result  resq 1    ; first_number % second_number = 5
+    signed_sum_result resq 1    ; signed_number + second_number = -29
+    multiplied_result resq 1    ; first_number * MULTIPLIER (equ) = 375
 
 section .text
     global main
