@@ -52,6 +52,44 @@ section .text
 main:
     mov rbp, rsp            ; standard SASM prologue: frame base = stack top
 
+    ; =================================================================
+    ; Part B: Data Transfer and Register Operations
+    ; Memory -> register -> memory. The register is only a vehicle:
+    ; x86 instructions cannot copy memory to memory directly, and
+    ; arithmetic operands must be in registers.
+    ; =================================================================
+
+    ; ---- Task 1/2: byte and word loaded with MOVZX (zero extension) ----
+    ; MOVZX widens the source to the 64-bit destination and fills all
+    ; upper bits with 0, so RAX receives exactly 0x2A / 0x1234.
+    movzx rax, byte [byte_value]    ; RAX = 0x000000000000002A (42)
+    mov [byte_copy], rax
+
+    movzx rax, word [word_value]    ; RAX = 0x0000000000001234
+    mov [word_copy], rax
+
+    ; ---- Dword loaded with a 32-bit MOV into EAX ----
+    ; Writing EAX in x86-64 also clears bits 63..32 of RAX, so the
+    ; 64-bit register ends up holding 0x0000000012345678.
+    mov eax, [dword_value]          ; RAX = 0x12345678 (zero-extended)
+    mov [dword_copy], rax
+
+    ; ---- Qword and the arithmetic operands loaded with 64-bit MOV ----
+    mov rax, [qword_value]          ; RAX = 0x1122334455667788
+    mov [qword_copy], rax
+
+    mov rax, [first_number]         ; RAX = 125
+    mov [first_copy], rax
+
+    mov rax, [second_number]        ; RAX = 8
+    mov [second_copy], rax
+
+    mov rax, [signed_number]        ; RAX = -37 = 0xFFFFFFFFFFFFFFDB
+    mov [signed_copy], rax          ; (bit pattern stored unchanged)
+
+after_transfer_checkpoint:          ; CHECKPOINT: inspect RAX and the
+                                    ; byte_copy..signed_copy variables
+
     ; === NEXT SECTION ===
 
     xor eax, eax            ; return 0 from main
